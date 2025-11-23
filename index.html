@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Préstamos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --success-color: #27ae60;
+            --danger-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #2c3e50;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+        .language-selector {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .language-selector select {
+            padding: 8px 15px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+        }
+        .loan-form {
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        input[type="range"] {
+            height: 8px;
+        }
+        .range-value {
+            text-align: center;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .reset-btn {
+            background-color: var(--danger-color);
+        }
+        .reset-btn:hover {
+            background-color: #c0392b;
+        }
+        .new-operation-btn {
+            background-color: var(--secondary-color);
+        }
+        .new-operation-btn:hover {
+            background-color: #1a252f;
+        }
+        .results {
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: none;
+        }
+        .client-info {
+            background-color: var(--light-color);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .client-info h3 {
+            margin: 0 0 10px;
+            color: var(--secondary-color);
+        }
+        .client-info p {
+            margin: 5px 0;
+            font-size: 16px;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .summary-item {
+            background-color: var(--light-color);
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .summary-item h3 {
+            margin: 0 0 10px;
+            color: var(--secondary-color);
+        }
+        .summary-item .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th,
+        td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: var(--secondary-color);
+            color: white;
+            font-size: 14px;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .export-btn {
+            background-color: var(--success-color);
+            margin-top: 20px;
+        }
+        .export-btn:hover {
+            background-color: #229954;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+            color: #777;
+            font-size: 14px;
+        }
+        .notification {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+            display: none;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .logo-settings {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            display: none;
+        }
+        .logo-settings h3 {
+            margin-top: 0;
+            color: var(--secondary-color);
+        }
+        .logo-preview {
+            text-align: center;
+            margin-top: 15px;
+        }
+        .logo-preview img {
+            max-width: 200px;
+            max-height: 100px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .file-input-label {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-block;
+        }
+        .file-input-label:hover {
+            background-color: #2980b9;
+        }
+        .toggle-settings {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        .toggle-settings:hover {
+            background-color: #1a252f;
+        }
+        .debug-panel {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .debug-panel h3 {
+            margin-top: 0;
+            color: var(--secondary-color);
+        }
+        .debug-panel pre {
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .test-btn {
+            background-color: #6c757d;
+            margin-left: 10px;
+        }
+        .test-btn:hover {
+            background-color: #5a6268;
+        }
+        .fee-option-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+        .fee-option-group h3 {
+            margin-top: 0;
+            color: var(--secondary-color);
+        }
+        .fee-option {
+            margin-bottom: 10px;
+        }
+        .fee-option input[type="radio"] {
+            margin-right: 8px;
+        }
+        .fee-option-description {
+            margin-left: 25px;
+            color: #666;
+            font-size: 14px;
+        }
+        .fee-details {
+            background-color: #e9f7fe;
+            border: 1px solid #bee5eb;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+        .fee-details h4 {
+            margin-top: 0;
+            color: var(--secondary-color);
+        }
+        .fee-details table {
+            width: 100%;
+            margin-top: 10px;
+        }
+        .fee-details th, .fee-details td {
+            padding: 8px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1 id="title">Simulador de Préstamos</h1>
+        </div>
+    </header>
+    <div class="container">
+        <div class="language-selector">
+            <label for="language" id="languageLabel">Idioma:</label>
+            <select id="language" onchange="changeLanguage()">
+                <option value="es">Español</option>
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+            </select>
+        </div>
+        <div class="debug-panel" id="debugPanel">
+            <h3>Información de Depuración</h3>
+            <button class="test-btn" onclick="testJSPDF()">Probar jsPDF</button>
+            <button class="test-btn" onclick="toggleDebugPanel()">Ocultar</button>
+            <pre id="debugInfo"></pre>
+        </div>
+        <button class="toggle-settings" onclick="toggleLogoSettings()" id="toggleSettingsBtn">Configuración de Logo</button>
+        <button class="test-btn" onclick="toggleDebugPanel()">Mostrar Depuración</button>
+        <div class="logo-settings" id="logoSettings">
+            <h3 id="logoSettingsTitle">Configuración de Logo para PDF</h3>
+            <div class="form-group">
+                <label for="logoOpacity" id="logoOpacityLabel">Opacidad del Logo:</label>
+                <input type="range" id="logoOpacity" min="0.05" max="0.3" step="0.05" value="0.1" oninput="updateRangeValue('logoOpacity', 'logoOpacityValue')">
+                <div class="range-value" id="logoOpacityValue">0.1</div>
+            </div>
+            <div class="form-group">
+                <label for="logoSize" id="logoSizeLabel">Tamaño del Logo:</label>
+                <input type="range" id="logoSize" min="50" max="150" step="10" value="100" oninput="updateRangeValue('logoSize', 'logoSizeValue')">
+                <div class="range-value" id="logoSizeValue">100px</div>
+            </div>
+            <div class="form-group">
+                <label for="logoPosition" id="logoPositionLabel">Posición del Logo:</label>
+                <select id="logoPosition">
+                    <option value="center">Centro</option>
+                    <option value="top-left">Superior Izquierda</option>
+                    <option value="top-right">Superior Derecha</option>
+                    <option value="bottom-left">Inferior Izquierda</option>
+                    <option value="bottom-right">Inferior Derecha</option>
+                </select>
+            </div>
+            <div class="file-input-wrapper">
+                <input type="file" id="logoFile" accept="image/*" onchange="handleLogoUpload(event)">
+                <label for="logoFile" class="file-input-label" id="logoFileLabel">Seleccionar Logo</label>
+            </div>
+            <div class="logo-preview" id="logoPreview">
+                <p id="noLogoText">No hay logo seleccionado</p>
+            </div>
+        </div>
+        <div class="notification" id="notification"></div>
+        <div class="loan-form">
+            <h2 id="formTitle">Datos del Préstamo</h2>
+            <div class="fee-option-group">
+                <h3 id="feeOptionTitle">Opción de Cálculo de Comisiones</h3>
+                <div class="fee-option">
+                    <input type="radio" id="feeOption1" name="feeOption" value="1" checked>
+                    <label for="feeOption1" id="feeOption1Label">Opción 1: Comisiones incluidas en el cálculo</label>
+                    <div class="fee-option-description" id="feeOption1Description">
+                        Las comisiones se calculan por separado y se suman al total a pagar, pero no se incluyen en el capital del préstamo.
+                    </div>
+                </div>
+                <div class="fee-option">
+                    <input type="radio" id="feeOption2" name="feeOption" value="2">
+                    <label for="feeOption2" id="feeOption2Label">Opción 2: Comisiones incrementan el nominal del préstamo</label>
+                    <div class="fee-option-description" id="feeOption2Description">
+                        Las comisiones se añaden al capital del préstamo, aumentando el monto a amortizar y generando intereses sobre ellas.
+                    </div>
+                </div>
+                <div class="fee-details" id="feeDetails">
+                    <h4 id="feeDetailsTitle">Desglose de Comisiones</h4>
+                    <table id="feeDetailsTable">
+                        <thead>
+                            <tr>
+                                <th id="feeTypeHeader">Concepto</th>
+                                <th id="feeValueHeader">Valor</th>
+                                <th id="feeAmountHeader">Importe</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feeDetailsBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="clientName" id="clientNameLabel">Nombre del Cliente</label>
+                    <input type="text" id="clientName" placeholder="Nombre completo del cliente">
+                </div>
+                <div class="form-group">
+                    <label for="currency" id="currencyLabel">Moneda:</label>
+                    <select id="currency">
+                        <option value="EUR">Euro (€)</option>
+                        <option value="USD">Dólar estadounidense ($)</option>
+                        <option value="GBP">Libra esterlina (£)</option>
+                        <option value="JPY">Yen japonés (¥)</option>
+                        <option value="CNY">Yuan chino (¥)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="loanAmount" id="loanAmountLabel">Importe del Préstamo</label>
+                    <input type="number" id="loanAmount" min="1000" step="100" value="10000">
+                </div>
+                <div class="form-group">
+                    <label for="loanTerm" id="loanTermLabel">Plazo (meses)</label>
+                    <input type="number" id="loanTerm" min="1" max="360" value="24">
+                </div>
+                <div class="form-group">
+                    <label for="gracePeriod" id="gracePeriodLabel">Carencia (meses)</label>
+                    <input type="number" id="gracePeriod" min="0" max="12" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="interestRate" id="interestRateLabel">Tipo de Interés Anual (%)</label>
+                    <input type="range" id="interestRate" min="3.5" max="5.5" step="0.1" value="4.5" oninput="updateRangeValue('interestRate', 'interestRateValue')">
+                    <div class="range-value" id="interestRateValue">4.5%</div>
+                </div>
+                <div class="form-group">
+                    <label for="openingFee" id="openingFeeLabel">Comisión de Apertura (%)</label>
+                    <input type="range" id="openingFee" min="0" max="2" step="0.1" value="1" oninput="updateRangeValue('openingFee', 'openingFeeValue')">
+                    <div class="range-value" id="openingFeeValue">1%</div>
+                </div>
+                <div class="form-group">
+                    <label for="studyFee" id="studyFeeLabel">Comisión de Estudio (%)</label>
+                    <input type="range" id="studyFee" min="0" max="2" step="0.1" value="0.5" oninput="updateRangeValue('studyFee', 'studyFeeValue')">
+                    <div class="range-value" id="studyFeeValue">0.5%</div>
+                </div>
+                <div class="form-group">
+                    <label for="sotratecFee" id="sotratecFeeLabel">Comisión de Sotratec (%)</label>
+                    <input type="range" id="sotratecFee" min="0" max="5" step="0.1" value="1" oninput="updateRangeValue('sotratecFee', 'sotratecFeeValue')">
+                    <div class="range-value" id="sotratecFeeValue">1%</div>
+                </div>
+                <div class="form-group">
+                    <label for="insuranceFee" id="insuranceFeeLabel">Coste del Seguro de Impago (%)</label>
+                    <input type="range" id="insuranceFee" min="3" max="5" step="0.1" value="4" oninput="updateRangeValue('insuranceFee', 'insuranceFeeValue')">
+                    <div class="range-value" id="insuranceFeeValue">4%</div>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label for="personalMessage" id="personalMessageLabel">Mensaje Personalizado (opcional)</label>
+                    <textarea id="personalMessage" placeholder="Añade un mensaje personalizado para el cliente..."></textarea>
+                </div>
+            </div>
+            <div class="button-group">
+                <button id="calculateBtn" onclick="calculateLoan()">Calcular Préstamo</button>
+                <button class="reset-btn" id="resetBtn" onclick="resetForm()">Resetear</button>
+                <button class="new-operation-btn" id="newOperationBtn" onclick="newOperation()">Nueva Operación</button>
+            </div>
+        </div>
+        <div class="results" id="results">
+            <div class="client-info">
+                <h3 id="offerTitle">Oferta Personalizada</h3>
+                <p id="clientInfoText">Estimado/a <span id="clientNameDisplay">[Nombre del Cliente]</span>,</p>
+                <p id="personalMessageDisplay">[Mensaje Personalizado]</p>
+            </div>
+            <h2 id="resultsTitle">Resultados del Préstamo</h2>
+            <div class="summary">
+                <div class="summary-item">
+                    <h3 id="loanAmountDisplayLabel">Importe Solicitado</h3>
+                    <div class="value" id="loanAmountDisplay">€0</div>
+                </div>
+                <div class="summary-item">
+                    <h3 id="capitalInicialLabel">Capital Inicial</h3>
+                    <div class="value" id="capitalInicialDisplay">€0</div>
+                </div>
+                <div class="summary-item">
+                    <h3 id="totalAmountLabel">Importe Total</h3>
+                    <div class="value" id="totalAmount">€0</div>
+                </div>
+                <div class="summary-item">
+                    <h3 id="monthlyPaymentLabel">Cuota Mensual</h3>
+                    <div class="value" id="monthlyPayment">€0</div>
+                </div>
+                <div class="summary-item">
+                    <h3 id="totalInterestLabel">Total Intereses</h3>
+                    <div class="value" id="totalInterest">€0</div>
+                </div>
+                <div class="summary-item">
+                    <h3 id="totalFeesLabel">Total Comisiones</h3>
+                    <div class="value" id="totalFees">€0</div>
+                </div>
+                <div class="summary-item">
+                    <h3 id="insuranceFeeDisplayLabel">Seguro de Impago</h3>
+                    <div class="value" id="insuranceFeeDisplay">€0</div>
+                </div>
+            </div>
+            <h3 id="amortizationTableTitle">Cuadro de Amortización</h3>
+            <div style="overflow-x:auto;">
+                <table id="amortizationTable">
+                    <thead>
+                        <tr>
+                            <th id="periodHeader">Periodo</th>
+                            <th id="paymentHeader">Cuota</th>
+                            <th id="interestHeader">Intereses</th>
+                            <th id="amortizationHeader">Amortización</th>
+                            <th id="balanceHeader">Saldo Pendiente</th>
+                        </tr>
+                    </thead>
+                    <tbody id="amortizationBody">
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" class="export-btn" id="exportBtn" onclick="testPDFExport()">Exportar a PDF</button>
+            <button type="button" class="test-btn" onclick="testPDFExport()">Probar Exportación</button>
+        </div>
+    </div>
+    <footer>
+        <p>Copyright 2025 Cryptotracker by DBHK</p>
+    </footer>
+    <script>
+        // Configuración del logo y traducciones existentes (sin cambios)
+        let logoSettings = {
+            image: null,
+            width: null,
+            height: null,
+            opacity: 0.1,
+            size: 100,
+            position: 'center'
+        };
+        const currencySymbols = {
+            EUR: '€',
+            USD: '$',
+            GBP: '£',
+            JPY: '¥',
+            CNY: '¥'
+        };
+        const translations = {
+            es: {
+                title: "Simulador de Préstamos",
+                languageLabel: "Idioma:",
+                clientNameLabel: "Nombre del Cliente",
+                currencyLabel: "Moneda:",
+                formTitle: "Datos del Préstamo",
+                feeOptionTitle: "Opción de Cálculo de Comisiones",
+                feeOption1Label: "Opción 1: Comisiones incluidas en el cálculo",
+                feeOption1Description: "Las comisiones se calculan por separado y se suman al total a pagar, pero no se incluyen en el capital del préstamo.",
+                feeOption2Label: "Opción 2: Comisiones incrementan el nominal del préstamo",
+                feeOption2Description: "Las comisiones se añaden al capital del préstamo, aumentando el monto a amortizar y generando intereses sobre ellas.",
+                feeDetailsTitle: "Desglose de Comisiones",
+                feeTypeHeader: "Concepto",
+                feeValueHeader: "Valor",
+                feeAmountHeader: "Importe",
+                loanAmountLabel: "Importe del Préstamo",
+                loanAmountDisplayLabel: "Importe Solicitado",
+                capitalInicialLabel: "Capital Inicial",
+                loanTermLabel: "Plazo (meses)",
+                gracePeriodLabel: "Carencia (meses)",
+                interestRateLabel: "Tipo de Interés Anual (%)",
+                openingFeeLabel: "Comisión de Apertura (%)",
+                studyFeeLabel: "Comisión de Estudio (%)",
+                sotratecFeeLabel: "Comisión de Sotratec (%)",
+                insuranceFeeLabel: "Coste del Seguro de Impago (%)",
+                insuranceFeeDisplayLabel: "Seguro de Impago",
+                personalMessageLabel: "Mensaje Personalizado (opcional)",
+                calculateBtn: "Calcular Préstamo",
+                resetBtn: "Resetear",
+                newOperationBtn: "Nueva Operación",
+                offerTitle: "Oferta Personalizada",
+                clientInfoText: "Estimado/a ",
+                resultsTitle: "Resultados del Préstamo",
+                totalAmountLabel: "Importe Total",
+                monthlyPaymentLabel: "Cuota Mensual",
+                totalInterestLabel: "Total Intereses",
+                totalFeesLabel: "Total Comisiones",
+                amortizationTableTitle: "Cuadro de Amortización",
+                periodHeader: "Periodo",
+                paymentHeader: "Cuota",
+                interestHeader: "Intereses",
+                amortizationHeader: "Amortización",
+                balanceHeader: "Saldo Pendiente",
+                exportBtn: "Exportar a PDF",
+                errorInvalidValues: "Por favor, introduce valores válidos en todos los campos. El período de carencia debe ser menor que el plazo del préstamo.",
+                successCalculation: "Préstamo calculado correctamente.",
+                successReset: "Formulario restablecido correctamente.",
+                successNewOperation: "Nueva operación iniciada correctamente.",
+                successLogoUpload: "Logo cargado correctamente",
+                errorPDF: "Error al generar el PDF. Inténtelo de nuevo.",
+                errorJSPDFNotLoaded: "La librería jsPDF no se ha cargado correctamente.",
+                errorJSPDFAutoTableNotLoaded: "El plugin jspdf-autotable no se ha cargado correctamente.",
+                errorNoLoanData: "No hay datos de préstamo disponibles. Calcule un préstamo primero.",
+                pdfOfferTitle: "Oferta Personalizada",
+                pdfClientInfoNoName: "Estimado/a cliente,",
+                pdfSummary: "Resumen:",
+                pdfAmortizationTable: "Cuadro de Amortización",
+                pdfFileName: "simulador_prestamos.pdf",
+                pdfTotalAmount: "Importe Total",
+                pdfMonthlyPayment: "Cuota Mensual",
+                pdfTotalInterest: "Total Intereses",
+                pdfTotalFees: "Total Comisiones",
+                pdfInsuranceFee: "Seguro de Impago",
+                pdfCapitalInicial: "Capital Inicial",
+                toggleSettingsBtn: "Configuración de Logo",
+                logoSettingsTitle: "Configuración de Logo para PDF",
+                logoOpacityLabel: "Opacidad del Logo:",
+                logoSizeLabel: "Tamaño del Logo:",
+                logoPositionLabel: "Posición del Logo:",
+                logoFileLabel: "Seleccionar Logo",
+                noLogoText: "No hay logo seleccionado",
+                center: "Centro",
+                topLeft: "Superior Izquierda",
+                topRight: "Superior Derecha",
+                bottomLeft: "Inferior Izquierda",
+                bottomRight: "Inferior Derecha"
+            },
+            en: {
+                title: "Loan Simulator",
+                languageLabel: "Language:",
+                clientNameLabel: "Client Name",
+                currencyLabel: "Currency:",
+                formTitle: "Loan Data",
+                feeOptionTitle: "Fee Calculation Option",
+                feeOption1Label: "Option 1: Fees included in calculation",
+                feeOption1Description: "Fees are calculated separately and added to the total payment, but not included in the loan capital.",
+                feeOption2Label: "Option 2: Fees increase the loan nominal",
+                feeOption2Description: "Fees are added to the loan capital, increasing the amount to be amortized and generating interest on them.",
+                feeDetailsTitle: "Fee Breakdown",
+                feeTypeHeader: "Concept",
+                feeValueHeader: "Value",
+                feeAmountHeader: "Amount",
+                loanAmountLabel: "Loan Amount",
+                loanAmountDisplayLabel: "Requested Amount",
+                capitalInicialLabel: "Initial Capital",
+                loanTermLabel: "Term (months)",
+                gracePeriodLabel: "Grace Period (months)",
+                interestRateLabel: "Annual Interest Rate (%)",
+                openingFeeLabel: "Opening Fee (%)",
+                studyFeeLabel: "Study Fee (%)",
+                sotratecFeeLabel: "Sotratec Fee (%)",
+                insuranceFeeLabel: "Payment Protection Insurance (%)",
+                insuranceFeeDisplayLabel: "Payment Protection Insurance",
+                personalMessageLabel: "Personal Message (optional)",
+                calculateBtn: "Calculate Loan",
+                resetBtn: "Reset",
+                newOperationBtn: "New Operation",
+                offerTitle: "Personalized Offer",
+                clientInfoText: "Dear ",
+                resultsTitle: "Loan Results",
+                totalAmountLabel: "Total Amount",
+                monthlyPaymentLabel: "Monthly Payment",
+                totalInterestLabel: "Total Interest",
+                totalFeesLabel: "Total Fees",
+                amortizationTableTitle: "Amortization Table",
+                periodHeader: "Period",
+                paymentHeader: "Payment",
+                interestHeader: "Interest",
+                amortizationHeader: "Amortization",
+                balanceHeader: "Outstanding Balance",
+                exportBtn: "Export to PDF",
+                errorInvalidValues: "Please enter valid values in all fields. The grace period must be less than the loan term.",
+                successCalculation: "Loan calculated successfully.",
+                successReset: "Form reset successfully.",
+                successNewOperation: "New operation started successfully.",
+                successLogoUpload: "Logo uploaded successfully",
+                errorPDF: "Error generating PDF. Please try again.",
+                errorJSPDFNotLoaded: "jsPDF library not loaded correctly.",
+                errorJSPDFAutoTableNotLoaded: "jspdf-autotable plugin not loaded correctly.",
+                errorNoLoanData: "No loan data available. Calculate a loan first.",
+                pdfOfferTitle: "Personalized Offer",
+                pdfClientInfoNoName: "Dear customer,",
+                pdfSummary: "Summary:",
+                pdfAmortizationTable: "Amortization Table",
+                pdfFileName: "loan_simulator.pdf",
+                pdfTotalAmount: "Total Amount",
+                pdfMonthlyPayment: "Monthly Payment",
+                pdfTotalInterest: "Total Interest",
+                pdfTotalFees: "Total Fees",
+                pdfInsuranceFee: "Payment Protection Insurance",
+                pdfCapitalInicial: "Initial Capital",
+                toggleSettingsBtn: "Logo Settings",
+                logoSettingsTitle: "PDF Logo Settings",
+                logoOpacityLabel: "Logo Opacity:",
+                logoSizeLabel: "Logo Size:",
+                logoPositionLabel: "Logo Position:",
+                logoFileLabel: "Select Logo",
+                noLogoText: "No logo selected",
+                center: "Center",
+                topLeft: "Top Left",
+                topRight: "Top Right",
+                bottomLeft: "Bottom Left",
+                bottomRight: "Bottom Right"
+            },
+            fr: {
+                title: "Simulateur de Prêt",
+                languageLabel: "Langue:",
+                clientNameLabel: "Nom du Client",
+                currencyLabel: "Devise:",
+                formTitle: "Données du Prêt",
+                feeOptionTitle: "Option de Calcul des Frais",
+                feeOption1Label: "Option 1: Frais inclus dans le calcul",
+                feeOption1Description: "Les frais sont calculés séparément et ajoutés au paiement total, mais ne sont pas inclus dans le capital du prêt.",
+                feeOption2Label: "Option 2: Frais augmentent le nominal du prêt",
+                feeOption2Description: "Les frais sont ajoutés au capital du prêt, augmentant le montant à amortir et générant des intérêts sur eux.",
+                feeDetailsTitle: "Décomposition des Frais",
+                feeTypeHeader: "Concept",
+                feeValueHeader: "Valeur",
+                feeAmountHeader: "Montant",
+                loanAmountLabel: "Montant du Prêt",
+                loanAmountDisplayLabel: "Montant Demandé",
+                capitalInicialLabel: "Capital Initial",
+                loanTermLabel: "Durée (mois)",
+                gracePeriodLabel: "Période de Grâce (mois)",
+                interestRateLabel: "Taux d'Intérêt Annuel (%)",
+                openingFeeLabel: "Frais d'Ouverture (%)",
+                studyFeeLabel: "Frais d'Étude (%)",
+                sotratecFeeLabel: "Frais Sotratec (%)",
+                insuranceFeeLabel: "Coût de l'Assurance contre le Défaut de Paiement (%)",
+                insuranceFeeDisplayLabel: "Assurance contre le Défaut de Paiement",
+                personalMessageLabel: "Message Personnalisé (optionnel)",
+                calculateBtn: "Calculer le Prêt",
+                resetBtn: "Réinitialiser",
+                newOperationBtn: "Nouvelle Opération",
+                offerTitle: "Offre Personnalisée",
+                clientInfoText: "Cher/Chère ",
+                resultsTitle: "Résultats du Prêt",
+                totalAmountLabel: "Montant Total",
+                monthlyPaymentLabel: "Paiement Mensuel",
+                totalInterestLabel: "Total des Intérêts",
+                totalFeesLabel: "Total des Frais",
+                amortizationTableTitle: "Tableau d'Amortissement",
+                periodHeader: "Période",
+                paymentHeader: "Paiement",
+                interestHeader: "Intérêts",
+                amortizationHeader: "Amortisation",
+                balanceHeader: "Solde Restant",
+                exportBtn: "Exporter en PDF",
+                errorInvalidValues: "Veuillez saisir des valeurs valides dans tous les champs. La période de grâce doit être inférieure à la durée du prêt.",
+                successCalculation: "Prêt calculé avec succès.",
+                successReset: "Formulaire réinitialisé avec succès.",
+                successNewOperation: "Nouvelle opération démarrée avec succès.",
+                successLogoUpload: "Logo téléchargé avec succès",
+                errorPDF: "Erreur lors de la génération du PDF. Veuillez réessayer.",
+                errorJSPDFNotLoaded: "La librairie jsPDF n'a pas été chargée correctement.",
+                errorJSPDFAutoTableNotLoaded: "Le plugin jspdf-autotable n'a pas été chargé correctement.",
+                errorNoLoanData: "Aucune donnée de prêt disponible. Calculez un prêt d'abord.",
+                pdfOfferTitle: "Offre Personnalisée",
+                pdfClientInfoNoName: "Cher client,",
+                pdfSummary: "Résumé:",
+                pdfAmortizationTable: "Tableau d'Amortissement",
+                pdfFileName: "simulateur_pret.pdf",
+                pdfTotalAmount: "Montant Total",
+                pdfMonthlyPayment: "Paiement Mensuel",
+                pdfTotalInterest: "Total des Intérêts",
+                pdfTotalFees: "Total des Frais",
+                pdfInsuranceFee: "Assurance contre le Défaut de Paiement",
+                pdfCapitalInicial: "Initial Capital",
+                toggleSettingsBtn: "Paramètres du Logo",
+                logoSettingsTitle: "Paramètres du Logo PDF",
+                logoOpacityLabel: "Opacité du Logo:",
+                logoSizeLabel: "Taille du Logo:",
+                logoPositionLabel: "Position du Logo:",
+                logoFileLabel: "Sélectionner un Logo",
+                noLogoText: "Aucun logo sélectionné",
+                center: "Centre",
+                topLeft: "En Haut à Gauche",
+                topRight: "En Haut à Droite",
+                bottomLeft: "En Bas à Gauche",
+                bottomRight: "En Bas à Droite"
+            }
+        };
+        let currentLoanData = null; // Variable para almacenar los datos del préstamo
+        
+        function updateRangeValue(id, valueId) {
+            const value = document.getElementById(id).value;
+            if (id === 'logoSize') {
+                document.getElementById(valueId).textContent = `${value}px`;
+            } else {
+                document.getElementById(valueId).textContent = `${value}%`;
+            }
+        }
+        
+        function toggleLogoSettings() {
+            const settings = document.getElementById('logoSettings');
+            settings.style.display = settings.style.display === 'block' ? 'none' : 'block';
+        }
+        
+        function toggleDebugPanel() {
+            const panel = document.getElementById('debugPanel');
+            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        }
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 5000);
+        }
+        
+        function resetForm() {
+            // Restablecer valores del formulario
+            document.getElementById('loanAmount').value = 10000;
+            document.getElementById('loanTerm').value = 24;
+            document.getElementById('gracePeriod').value = 0;
+            document.getElementById('interestRate').value = 4.5;
+            document.getElementById('openingFee').value = 1;
+            document.getElementById('studyFee').value = 0.5;
+            document.getElementById('sotratecFee').value = 1;
+            document.getElementById('insuranceFee').value = 4;
+            document.getElementById('clientName').value = "";
+            document.getElementById('personalMessage').value = "";
+            
+            // Restablecer opción de comisiones a la opción 1
+            document.getElementById('feeOption1').checked = true;
+            
+            // Actualizar valores de los rangos
+            updateRangeValue('interestRate', 'interestRateValue');
+            updateRangeValue('openingFee', 'openingFeeValue');
+            updateRangeValue('studyFee', 'studyFeeValue');
+            updateRangeValue('sotratecFee', 'sotratecFeeValue');
+            updateRangeValue('insuranceFee', 'insuranceFeeValue');
+            
+            // Ocultar resultados
+            document.getElementById('results').style.display = 'none';
+            
+            // Limpiar datos del préstamo
+            currentLoanData = null;
+            
+            showNotification(translations[document.getElementById('language').value].successReset);
+        }
+        
+        function newOperation() {
+            resetForm();
+            showNotification(translations[document.getElementById('language').value].successNewOperation);
+        }
+        
+        function changeLanguage() {
+            const lang = document.getElementById('language').value;
+            const t = translations[lang];
+            document.getElementById('title').textContent = t.title;
+            document.getElementById('languageLabel').textContent = t.languageLabel;
+            document.getElementById('clientNameLabel').textContent = t.clientNameLabel;
+            document.getElementById('currencyLabel').textContent = t.currencyLabel;
+            document.getElementById('formTitle').textContent = t.formTitle;
+            document.getElementById('feeOptionTitle').textContent = t.feeOptionTitle;
+            document.getElementById('feeOption1Label').textContent = t.feeOption1Label;
+            document.getElementById('feeOption1Description').textContent = t.feeOption1Description;
+            document.getElementById('feeOption2Label').textContent = t.feeOption2Label;
+            document.getElementById('feeOption2Description').textContent = t.feeOption2Description;
+            document.getElementById('feeDetailsTitle').textContent = t.feeDetailsTitle;
+            document.getElementById('feeTypeHeader').textContent = t.feeTypeHeader;
+            document.getElementById('feeValueHeader').textContent = t.feeValueHeader;
+            document.getElementById('feeAmountHeader').textContent = t.feeAmountHeader;
+            document.getElementById('loanAmountLabel').textContent = t.loanAmountLabel;
+            document.getElementById('loanAmountDisplayLabel').textContent = t.loanAmountDisplayLabel;
+            document.getElementById('capitalInicialLabel').textContent = t.capitalInicialLabel;
+            document.getElementById('loanTermLabel').textContent = t.loanTermLabel;
+            document.getElementById('gracePeriodLabel').textContent = t.gracePeriodLabel;
+            document.getElementById('interestRateLabel').textContent = t.interestRateLabel;
+            document.getElementById('openingFeeLabel').textContent = t.openingFeeLabel;
+            document.getElementById('studyFeeLabel').textContent = t.studyFeeLabel;
+            document.getElementById('sotratecFeeLabel').textContent = t.sotratecFeeLabel;
+            document.getElementById('insuranceFeeLabel').textContent = t.insuranceFeeLabel;
+            document.getElementById('insuranceFeeDisplayLabel').textContent = t.insuranceFeeDisplayLabel;
+            document.getElementById('personalMessageLabel').textContent = t.personalMessageLabel;
+            document.getElementById('calculateBtn').textContent = t.calculateBtn;
+            document.getElementById('resetBtn').textContent = t.resetBtn;
+            document.getElementById('newOperationBtn').textContent = t.newOperationBtn;
+            document.getElementById('offerTitle').textContent = t.offerTitle;
+            document.getElementById('clientInfoText').textContent = t.clientInfoText + (document.getElementById('clientName').value || '');
+            document.getElementById('resultsTitle').textContent = t.resultsTitle;
+            document.getElementById('totalAmountLabel').textContent = t.totalAmountLabel;
+            document.getElementById('monthlyPaymentLabel').textContent = t.monthlyPaymentLabel;
+            document.getElementById('totalInterestLabel').textContent = t.totalInterestLabel;
+            document.getElementById('totalFeesLabel').textContent = t.totalFeesLabel;
+            document.getElementById('amortizationTableTitle').textContent = t.amortizationTableTitle;
+            document.getElementById('periodHeader').textContent = t.periodHeader;
+            document.getElementById('paymentHeader').textContent = t.paymentHeader;
+            document.getElementById('interestHeader').textContent = t.interestHeader;
+            document.getElementById('amortizationHeader').textContent = t.amortizationHeader;
+            document.getElementById('balanceHeader').textContent = t.balanceHeader;
+            document.getElementById('exportBtn').textContent = t.exportBtn;
+            document.getElementById('toggleSettingsBtn').textContent = t.toggleSettingsBtn;
+            document.getElementById('logoSettingsTitle').textContent = t.logoSettingsTitle;
+            document.getElementById('logoOpacityLabel').textContent = t.logoOpacityLabel;
+            document.getElementById('logoSizeLabel').textContent = t.logoSizeLabel;
+            document.getElementById('logoPositionLabel').textContent = t.logoPositionLabel;
+            document.getElementById('logoFileLabel').textContent = t.logoFileLabel;
+            document.getElementById('noLogoText').textContent = t.noLogoText;
+            document.getElementById('logoPosition').options[0].text = t.center;
+            document.getElementById('logoPosition').options[1].text = t.topLeft;
+            document.getElementById('logoPosition').options[2].text = t.topRight;
+            document.getElementById('logoPosition').options[3].text = t.bottomLeft;
+            document.getElementById('logoPosition').options[4].text = t.bottomRight;
+        }
+        
+        function formatCurrency(amount, currency) {
+            const lang = document.getElementById('language').value;
+            const currencyCode = document.getElementById('currency').value;
+            const symbol = currencySymbols[currencyCode] || '$';
+            const formattedAmount = new Intl.NumberFormat(lang, { style: 'decimal', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+            return `${symbol}${formattedAmount}`;
+        }
+        
+        function calculateLoan() {
+            try {
+                // Mostrar notificación de depuración
+                showNotification("Iniciando cálculo del préstamo...", 'success');
+                
+                // Obtener valores del formulario
+                const loanAmount = parseFloat(document.getElementById('loanAmount').value);
+                const loanTerm = parseInt(document.getElementById('loanTerm').value);
+                const gracePeriod = parseInt(document.getElementById('gracePeriod').value);
+                const interestRate = parseFloat(document.getElementById('interestRate').value) / 100;
+                const openingFee = parseFloat(document.getElementById('openingFee').value) / 100;
+                const studyFee = parseFloat(document.getElementById('studyFee').value) / 100;
+                const sotratecFee = parseFloat(document.getElementById('sotratecFee').value) / 100;
+                const insuranceFee = parseFloat(document.getElementById('insuranceFee').value) / 100;
+                const feeOption = document.querySelector('input[name="feeOption"]:checked').value;
+                
+                // Validar valores
+                if (isNaN(loanAmount) || isNaN(loanTerm) || isNaN(gracePeriod) || 
+                    isNaN(interestRate) || isNaN(openingFee) || isNaN(studyFee) || isNaN(sotratecFee) || isNaN(insuranceFee) || 
+                    loanTerm <= 0 || gracePeriod < 0 || gracePeriod >= loanTerm) {
+                    showNotification(translations[document.getElementById('language').value].errorInvalidValues, 'error');
+                    return;
+                }
+                
+                // Calcular comisiones
+                const openingFeeAmount = loanAmount * openingFee;
+                const studyFeeAmount = loanAmount * studyFee;
+                const sotratecFeeAmount = loanAmount * sotratecFee;
+                const insuranceFeeAmount = loanAmount * insuranceFee;
+                const totalFees = openingFeeAmount + studyFeeAmount + sotratecFeeAmount;
+                
+                // Mostrar desglose de comisiones
+                const feeDetails = document.getElementById('feeDetails');
+                const feeDetailsBody = document.getElementById('feeDetailsBody');
+                feeDetailsBody.innerHTML = '';
+                
+                const lang = document.getElementById('language').value;
+                const currency = document.getElementById('currency').value;
+                
+                // Añadir filas a la tabla de desglose de comisiones
+                const row1 = feeDetailsBody.insertRow();
+                row1.insertCell(0).textContent = "Comisión de Apertura";
+                row1.insertCell(1).textContent = `${(openingFee * 100).toFixed(1)}%`;
+                row1.insertCell(2).textContent = formatCurrency(openingFeeAmount, currency);
+                
+                const row2 = feeDetailsBody.insertRow();
+                row2.insertCell(0).textContent = "Comisión de Estudio";
+                row2.insertCell(1).textContent = `${(studyFee * 100).toFixed(1)}%`;
+                row2.insertCell(2).textContent = formatCurrency(studyFeeAmount, currency);
+                
+                const row3 = feeDetailsBody.insertRow();
+                row3.insertCell(0).textContent = "Comisión de Sotratec";
+                row3.insertCell(1).textContent = `${(sotratecFee * 100).toFixed(1)}%`;
+                row3.insertCell(2).textContent = formatCurrency(sotratecFeeAmount, currency);
+                
+                const row4 = feeDetailsBody.insertRow();
+                row4.insertCell(0).textContent = "Seguro de Impago";
+                row4.insertCell(1).textContent = `${(insuranceFee * 100).toFixed(1)}%`;
+                row4.insertCell(2).textContent = formatCurrency(insuranceFeeAmount, currency);
+                
+                const row5 = feeDetailsBody.insertRow();
+                row5.insertCell(0).textContent = "<strong>Total Comisiones</strong>";
+                row5.insertCell(1).textContent = "";
+                row5.insertCell(2).textContent = `<strong>${formatCurrency(totalFees + insuranceFeeAmount, currency)}</strong>`;
+                
+                // Mostrar el desglose de comisiones
+                feeDetails.style.display = 'block';
+                
+                // Determinar el capital inicial según la opción seleccionada
+                let capitalInicial;
+                if (feeOption === '1') {
+                    // Opción 1: Comisiones no se añaden al capital
+                    capitalInicial = loanAmount;
+                } else {
+                    // Opción 2: Comisiones se añaden al capital
+                    capitalInicial = loanAmount + totalFees + insuranceFeeAmount;
+                }
+                
+                // Calcular tasa de interés mensual
+                const monthlyInterestRate = interestRate / 12;
+                
+                // Calcular plazo de amortización
+                const amortizationTerm = loanTerm - gracePeriod;
+                
+                // Calcular cuota mensual
+                let monthlyPayment = 0;
+                if (amortizationTerm > 0) {
+                    // Fórmula de cuota mensual para préstamo con amortización
+                    monthlyPayment = capitalInicial * monthlyInterestRate / (1 - Math.pow(1 + monthlyInterestRate, -amortizationTerm));
+                } else {
+                    // Si no hay período de amortización, la cuota es solo intereses
+                    monthlyPayment = capitalInicial * monthlyInterestRate;
+                }
+                
+                // Inicializar variables para el cálculo de la amortización
+                let totalInterest = 0;
+                let remainingCapital = capitalInicial;
+                const amortizationData = [];
+                
+                // Calcular período de carencia (solo intereses)
+                for (let i = 1; i <= gracePeriod; i++) {
+                    const interestPayment = remainingCapital * monthlyInterestRate;
+                    totalInterest += interestPayment;
+                    
+                    amortizationData.push({
+                        period: i,
+                        payment: interestPayment,
+                        interest: interestPayment,
+                        capital: 0,
+                        balance: remainingCapital
+                    });
+                }
+                
+                // Calcular período de amortización
+                for (let i = gracePeriod + 1; i <= loanTerm; i++) {
+                    const interestPayment = remainingCapital * monthlyInterestRate;
+                    let capitalPayment = monthlyPayment - interestPayment;
+                    
+                    // Ajustar el pago de capital para el último período
+                    if (i === loanTerm) {
+                        capitalPayment = remainingCapital;
+                    }
+                    
+                    totalInterest += interestPayment;
+                    remainingCapital -= capitalPayment;
+                    
+                    // Evitar saldos negativos por redondeo
+                    if (remainingCapital < 0) {
+                        remainingCapital = 0;
+                    }
+                    
+                    amortizationData.push({
+                        period: i,
+                        payment: monthlyPayment,
+                        interest: interestPayment,
+                        capital: capitalPayment,
+                        balance: remainingCapital
+                    });
+                }
+                
+                // Calcular importe total a pagar
+                let totalAmount;
+                if (feeOption === '1') {
+                    // Opción 1: Importe solicitado + intereses + comisiones + seguro
+                    totalAmount = loanAmount + totalInterest + totalFees + insuranceFeeAmount;
+                } else {
+                    // Opción 2: Capital inicial (préstamo + comisiones + seguro) + intereses
+                    totalAmount = capitalInicial + totalInterest;
+                }
+                
+                // Mensajes de depuración
+                console.log("Opción seleccionada:", feeOption);
+                console.log("Préstamo original:", loanAmount);
+                console.log("Comisiones totales:", totalFees);
+                console.log("Seguro:", insuranceFeeAmount);
+                console.log("Capital inicial:", capitalInicial);
+                console.log("Cuota mensual:", monthlyPayment);
+                console.log("Total intereses:", totalInterest);
+                console.log("Importe total:", totalAmount);
+                
+                // Almacenar los resultados para la exportación
+                currentLoanData = {
+                    loanAmount,
+                    capitalInicial,
+                    loanTerm,
+                    monthlyPayment,
+                    totalInterest,
+                    totalFees,
+                    insuranceFeeAmount,
+                    totalAmount,
+                    amortizationData,
+                    feeOption,
+                    openingFeeAmount,
+                    studyFeeAmount,
+                    sotratecFeeAmount
+                };
+                
+                // Actualizar la interfaz
+                updateResults(currentLoanData);
+                showNotification(translations[document.getElementById('language').value].successCalculation);
+            } catch (error) {
+                showNotification("Error en el cálculo: " + error.message, 'error');
+                console.error(error);
+            }
+        }
+        
+        function updateResults(data) {
+            // Verificar que data no sea null o undefined
+            if (!data) {
+                console.error("Datos del préstamo no válidos");
+                return;
+            }
+            
+            // Mostrar la sección de resultados primero para asegurar que los elementos estén en el DOM
+            const resultsSection = document.getElementById('results');
+            if (resultsSection) {
+                resultsSection.style.display = 'block';
+            } else {
+                console.error("No se encontró la sección de resultados");
+                return;
+            }
+            
+            // Esperar un momento para asegurar que el DOM esté actualizado
+            setTimeout(() => {
+                try {
+                    // Actualizar información del cliente
+                    const clientNameDisplay = document.getElementById('clientNameDisplay');
+                    if (clientNameDisplay) {
+                        clientNameDisplay.textContent = document.getElementById('clientName').value || translations[document.getElementById('language').value].pdfClientInfoNoName;
+                    } else {
+                        console.error("No se encontró el elemento 'clientNameDisplay'");
+                    }
+                    
+                    const personalMessageDisplay = document.getElementById('personalMessageDisplay');
+                    if (personalMessageDisplay) {
+                        personalMessageDisplay.textContent = document.getElementById('personalMessage').value || '';
+                    } else {
+                        console.error("No se encontró el elemento 'personalMessageDisplay'");
+                    }
+                    
+                    // Actualizar resumen
+                    const currency = document.getElementById('currency').value;
+                    
+                    const loanAmountDisplay = document.getElementById('loanAmountDisplay');
+                    if (loanAmountDisplay) {
+                        loanAmountDisplay.textContent = formatCurrency(data.loanAmount, currency);
+                    } else {
+                        console.error("No se encontró el elemento 'loanAmountDisplay'");
+                    }
+                    
+                    const capitalInicialDisplay = document.getElementById('capitalInicialDisplay');
+                    if (capitalInicialDisplay) {
+                        capitalInicialDisplay.textContent = formatCurrency(data.capitalInicial, currency);
+                    } else {
+                        console.error("No se encontró el elemento 'capitalInicialDisplay'");
+                    }
+                    
+                    const totalAmount = document.getElementById('totalAmount');
+                    if (totalAmount) {
+                        totalAmount.textContent = formatCurrency(data.totalAmount, currency);
+                    } else {
+                        console.error("No se encontró el elemento 'totalAmount'");
+                    }
+                    
+                    const monthlyPayment = document.getElementById('monthlyPayment');
+                    if (monthlyPayment) {
+                        monthlyPayment.textContent = formatCurrency(data.monthlyPayment, currency);
+                    } else {
+                        console.error("No se encontró el elemento 'monthlyPayment'");
+                    }
+                    
+                    const totalInterest = document.getElementById('totalInterest');
+                    if (totalInterest) {
+                        totalInterest.textContent = formatCurrency(data.totalInterest, currency);
+                    } else {
+                        console.error("No se encontró el elemento 'totalInterest'");
+                    }
+                    
+                    const totalFees = document.getElementById('totalFees');
+                    if (totalFees) {
+                        totalFees.textContent = formatCurrency(data.totalFees, currency);
+                    } else {
+                        console.error("No se encontró el elemento 'totalFees'");
+                    }
+                    
+                    const insuranceFeeDisplay = document.getElementById('insuranceFeeDisplay');
+                    if (insuranceFeeDisplay) {
+                        insuranceFeeDisplay.textContent = formatCurrency(data.insuranceFeeAmount, currency);
+                    } else {
+                        console.error("No se encontró el elemento 'insuranceFeeDisplay'");
+                    }
+                    
+                    // Actualizar tabla de amortización
+                    const amortizationBody = document.getElementById('amortizationBody');
+                    if (amortizationBody) {
+                        amortizationBody.innerHTML = '';
+                        
+                        data.amortizationData.forEach(item => {
+                            const row = amortizationBody.insertRow();
+                            const cell1 = row.insertCell(0);
+                            const cell2 = row.insertCell(1);
+                            const cell3 = row.insertCell(2);
+                            const cell4 = row.insertCell(3);
+                            const cell5 = row.insertCell(4);
+                            
+                            cell1.textContent = item.period;
+                            cell2.textContent = formatCurrency(item.payment, currency);
+                            cell3.textContent = formatCurrency(item.interest, currency);
+                            cell4.textContent = formatCurrency(item.capital, currency);
+                            cell5.textContent = formatCurrency(item.balance, currency);
+                        });
+                    } else {
+                        console.error("No se encontró el elemento 'amortizationBody'");
+                    }
+                } catch (error) {
+                    console.error("Error al actualizar los resultados:", error);
+                }
+            }, 100); // Esperar 100ms para asegurar que el DOM esté actualizado
+        }
+        
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        logoSettings.image = e.target.result;
+                        logoSettings.width = img.width;
+                        logoSettings.height = img.height;
+                        
+                        const preview = document.getElementById('logoPreview');
+                        preview.innerHTML = `<img src="${e.target.result}" alt="Logo">`;
+                        
+                        showNotification(translations[document.getElementById('language').value].successLogoUpload);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        function testJSPDF() {
+            try {
+                if (typeof window.jspdf === 'undefined' || typeof window.jspdf.jsPDF === 'undefined') {
+                    throw new Error(translations[document.getElementById('language').value].errorJSPDFNotLoaded);
+                }
+                
+                if (typeof window.jspdf.jsPDF.prototype.autoTable === 'undefined') {
+                    throw new Error(translations[document.getElementById('language').value].errorJSPDFAutoTableNotLoaded);
+                }
+                
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                doc.text("jsPDF está funcionando correctamente", 10, 10);
+                
+                const debugInfo = document.getElementById('debugInfo');
+                debugInfo.textContent = "jsPDF y jspdf-autotable están cargados correctamente.";
+                
+                showNotification("jsPDF funciona correctamente");
+            } catch (error) {
+                const debugInfo = document.getElementById('debugInfo');
+                debugInfo.textContent = error.message;
+                showNotification(error.message, 'error');
+            }
+        }
+        
+        function testPDFExport() {
+            if (!currentLoanData) {
+                showNotification(translations[document.getElementById('language').value].errorNoLoanData, 'error');
+                return;
+            }
+            
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                // Título
+                doc.setFontSize(18);
+                doc.text(translations[document.getElementById('language').value].pdfOfferTitle, 105, 15, { align: 'center' });
+                
+                // Información del cliente
+                doc.setFontSize(12);
+                const clientName = document.getElementById('clientName').value || translations[document.getElementById('language').value].pdfClientInfoNoName;
+                doc.text(`${translations[document.getElementById('language').value].clientInfoText} ${clientName},`, 20, 30);
+                
+                // Resumen
+                doc.setFontSize(14);
+                doc.text(translations[document.getElementById('language').value].pdfSummary, 20, 45);
+                
+                doc.setFontSize(10);
+                const startY = 55;
+                doc.text(`${translations[document.getElementById('language').value].pdfCapitalInicial}: ${formatCurrency(currentLoanData.capitalInicial, document.getElementById('currency').value)}`, 20, startY);
+                doc.text(`${translations[document.getElementById('language').value].pdfTotalAmount}: ${formatCurrency(currentLoanData.totalAmount, document.getElementById('currency').value)}`, 20, startY + 7);
+                doc.text(`${translations[document.getElementById('language').value].pdfMonthlyPayment}: ${formatCurrency(currentLoanData.monthlyPayment, document.getElementById('currency').value)}`, 20, startY + 14);
+                doc.text(`${translations[document.getElementById('language').value].pdfTotalInterest}: ${formatCurrency(currentLoanData.totalInterest, document.getElementById('currency').value)}`, 20, startY + 21);
+                doc.text(`${translations[document.getElementById('language').value].pdfTotalFees}: ${formatCurrency(currentLoanData.totalFees, document.getElementById('currency').value)}`, 20, startY + 28);
+                doc.text(`${translations[document.getElementById('language').value].pdfInsuranceFee}: ${formatCurrency(currentLoanData.insuranceFeeAmount, document.getElementById('currency').value)}`, 20, startY + 35);
+                
+                // Tabla de amortización
+                doc.setFontSize(14);
+                doc.text(translations[document.getElementById('language').value].pdfAmortizationTable, 20, startY + 54);
+                
+                const tableData = currentLoanData.amortizationData.map(item => [
+                    item.period,
+                    formatCurrency(item.payment, document.getElementById('currency').value),
+                    formatCurrency(item.interest, document.getElementById('currency').value),
+                    formatCurrency(item.capital, document.getElementById('currency').value),
+                    formatCurrency(item.balance, document.getElementById('currency').value)
+                ]);
+                
+                doc.autoTable({
+                    head: [
+                        [
+                            translations[document.getElementById('language').value].periodHeader,
+                            translations[document.getElementById('language').value].paymentHeader,
+                            translations[document.getElementById('language').value].interestHeader,
+                            translations[document.getElementById('language').value].amortizationHeader,
+                            translations[document.getElementById('language').value].balanceHeader
+                        ]
+                    ],
+                    body: tableData,
+                    startY: startY + 59,
+                    styles: { fontSize: 8 }
+                });
+                
+                // Guardar el PDF
+                doc.save(translations[document.getElementById('language').value].pdfFileName);
+                
+                showNotification("PDF exportado correctamente");
+            } catch (error) {
+                showNotification(translations[document.getElementById('language').value].errorPDF, 'error');
+                console.error(error);
+            }
+        }
+        
+        // Inicializar cuando el DOM esté cargado
+        document.addEventListener('DOMContentLoaded', function() {
+            // Actualizar valores de los rangos
+            updateRangeValue('interestRate', 'interestRateValue');
+            updateRangeValue('openingFee', 'openingFeeValue');
+            updateRangeValue('studyFee', 'studyFeeValue');
+            updateRangeValue('sotratecFee', 'sotratecFeeValue');
+            updateRangeValue('insuranceFee', 'insuranceFeeValue');
+            
+            // Mostrar notificación de inicialización
+            showNotification("Simulador de préstamos inicializado correctamente", 'success');
+        });
+    </script>
+</body>
+</html>
